@@ -317,3 +317,7 @@ TODO:
 ### The Random Forest's prediction file has ~200 umami test rows with a probability of exactly 0.0 (no tree voted positive), while XGBoost has none. How do ROC-AUC and average precision treat a block of tied scores, and why can a model with many ties look slightly different under the two metrics even when its ranking is otherwise the same?
 
 TODO:
+
+### `pyproject.toml` declares `[project.scripts] tantalus = "tantalus.cli:main"`. What does uv/pip generate from that line when the package is installed, why does `main` return an int rather than calling `sys.exit` itself, and why are the exit codes for "bad input" and "missing checkpoints" different?
+
+TODO:

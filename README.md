@@ -34,7 +34,7 @@ tracked in [`docs/roadmap.md`](docs/roadmap.md).
 | 2 | Fingerprint baselines | in progress (Random Forest and XGBoost trained on 5 scaffold splits, plus a random split for comparison; scoring next) |
 | 3 | GNNs | in progress (GCN, GIN and a bond-aware MPNN (GINE) trained on 5 scaffold splits with early stopping, plus GIN on the random split for the salty/sour comparison; per-seed weights saved for Phase 4; scoring pending) |
 | 4 | Explainability | in progress (integrated-gradients atom attributions for saved GNN checkpoints, rendered as RDKit heatmaps, averaged over 5 seeds and checked against known pharmacophores: bitter/umami pass, **sweet fails** — see `docs/decisions.md` 2026-11-25; a mean-pooling GIN removes the size artefact but only partly fixes sweet, 2026-11-26) |
-| 5 | Demo and write-up | in progress (FastAPI `POST /predict`: SMILES -> 5-seed GIN probabilities + averaged attribution PNG; Gradio page `uv run python -m tantalus.demo`; both flag molecules outside the applicability domain; README architecture diagram and limitations written, results table waits on scoring) |
+| 5 | Demo and write-up | in progress (FastAPI `POST /predict`: SMILES -> 5-seed GIN probabilities + averaged attribution PNG; Gradio page `uv run python -m tantalus.demo`; terminal command `uv run tantalus "<SMILES>"`; all three flag molecules outside the applicability domain; README architecture diagram and limitations written, results table waits on scoring) |
 
 ## Architecture
 
@@ -111,6 +111,7 @@ uv run python scripts/run_gnn.py gin --split random  # ~6 min, -> gin_random.csv
 uv run python scripts/check_predictions.py  # integrity check of every predictions/*.csv (no scores)
 uv run python scripts/explain_molecule.py "CN1C=NC2=C1C(=O)N(C(=O)N2C)C" bitter  # heatmap PNG (needs gin checkpoints)
 uv run python -m tantalus.demo           # Gradio demo on http://127.0.0.1:7860 (needs gin checkpoints)
+uv run tantalus "CN1C=NC2=C1C(=O)N(C(=O)N2C)C" --heatmap caffeine.png  # terminal prediction (needs gin checkpoints)
 uv run jupyter lab                       # notebooks/00_explore.ipynb
 ```
 
@@ -141,6 +142,7 @@ src/tantalus/predict.py    Phase 5: seed ensemble (5 GIN checkpoints) -> mean/st
 src/tantalus/domain.py     Phase 5: applicability domain (nearest-neighbour Morgan/Tanimoto similarity to molecules.csv)
 src/tantalus/api.py        Phase 5: FastAPI app (uv run uvicorn tantalus.api:app)
 src/tantalus/demo.py       Phase 5: Gradio page (uv run python -m tantalus.demo)
+src/tantalus/cli.py        Phase 5: terminal predictor (uv run tantalus "<SMILES>")
 notebooks/                 exploration, numbered by phase
 docs/                      roadmap, design decisions (ADRs), learning log
 ```

@@ -1,2 +1,1 @@
-def main() -> None:
-    print("Hello from tantalus!")
+"""Tantalus: predict molecular taste from structure with graph neural networks."""

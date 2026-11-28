@@ -759,3 +759,22 @@ treats a tied block as one threshold.
 **Rejected:** putting these checks inside `evaluate.py` (owner's file) or `tests/` (owner's
 folder); asserting inside each runner at write time (it would not catch a file that went stale
 after `build_data.py` was rerun).
+
+### 2026-11-28 — A `tantalus` command-line predictor replaces the placeholder entry point
+
+**Decision:** the `tantalus` console script in `pyproject.toml` pointed at a `uv init`
+placeholder (`tantalus:main`, which printed "Hello from tantalus!"). It now points at
+`tantalus.cli:main`: `uv run tantalus "<SMILES>" [--explain LABEL] [--heatmap out.png]
+[--model gin]`. The command prints the canonical SMILES, mean probability ± seed std per label,
+whether each label is validated on the scaffold split, the nearest training molecule, and an
+out-of-domain warning. Exit codes: 0 for success, 1 for missing checkpoints or data, 2 for an
+unparseable SMILES. The project description in `pyproject.toml` was also filled in.
+**Why:** a placeholder that ships in the package metadata looks unfinished in a portfolio repo.
+A terminal front end is also the quickest way to try the model without starting a server or a
+browser. It is a thin wrapper around `predict.Ensemble`, like `api.py` and `demo.py`, so all
+three front ends show the same numbers and the same caveats (seed spread, unvalidated
+salty/sour, applicability domain).
+**Rejected:** deleting the entry point (no quick terminal path); adding `click`/`typer` (a new
+dependency for three flags, when `argparse` is in the standard library); skipping the attribution
+when `--heatmap` is not given (it would need a second code path in `Ensemble.predict` to save
+~0.1 s per call).
