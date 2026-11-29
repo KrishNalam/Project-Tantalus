@@ -110,7 +110,7 @@ uv run python scripts/run_gnn.py gin     # ~6 min on CPU, -> data/processed/pred
 uv run python scripts/run_gnn.py gine    # ~6 min on CPU, -> data/processed/predictions/gine.csv (bond features)
 uv run python scripts/run_gnn.py gin --split random  # ~6 min, -> gin_random.csv (salty/sour comparison)
 uv run python scripts/check_predictions.py  # integrity check of every predictions/*.csv (no scores)
-uv run python scripts/explain_molecule.py "CN1C=NC2=C1C(=O)N(C(=O)N2C)C" bitter  # 5-seed mean heatmap PNG (needs gin checkpoints)
+uv run python scripts/explain_molecule.py "CN1C=NC2=C1C(=O)N(C(=O)N2C)C" bitter --with-std  # 5-seed mean heatmap PNG (+ seed-std map; needs gin checkpoints)
 uv run python -m tantalus.demo           # Gradio demo on http://127.0.0.1:7860 (needs gin checkpoints)
 uv run tantalus "CN1C=NC2=C1C(=O)N(C(=O)N2C)C" --heatmap caffeine.png  # terminal prediction (needs gin checkpoints)
 uv run jupyter lab                       # notebooks/00_explore.ipynb
@@ -182,6 +182,7 @@ docs/                      roadmap, design decisions (ADRs), learning log
   0.00 → 0.125, still below chance, so the weak sweet localisation is not that seed's fault. The demo keeps the
   sum-pooling GIN until scoring says which is better. Bitter and umami land on the expected groups.
 - Heatmap colours are scaled per molecule, so intensities can't be compared across drawings.
+  The same holds for the optional seed-std map (`explain_molecule.py --with-std`).
 - All GNN checkpoints/predictions (GCN, GIN, GINE, mean-pooling GIN) come from the
   reproducible one-thread training (GIN regenerated 2026-11-27). Thread count alone moved
   test AUCs by ~0.01–0.03, so single-run architecture gaps that small are noise.

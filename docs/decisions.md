@@ -796,3 +796,19 @@ with a seed std (2.2) almost as large as the mean (2.8).
 reusing `predict.Ensemble` (hard-wired to the probability + domain path; this script is for any
 saved model, e.g. `gin_mean_min20` or `gine`); drawing the std as a second heatmap (useful, but
 more than one step: noted as a possible follow-up).
+
+### 2026-11-28 — Optional seed-std heatmap in `explain_molecule.py`
+
+**Decision:** `scripts/explain_molecule.py --with-std` writes a second PNG, `<name>_std.png`, that
+draws the per-atom seed standard deviation (from `explain.average_attributions`) with the same
+`draw_attributions` function as the mean. The std is never negative, so on the symmetric `bwr`
+scale it only uses white (seeds agree) to red (seeds disagree). The flag needs at least two seeds
+and fails fast otherwise. Off by default.
+**Why:** the mean map hides disagreement, and the printed top-atom std only covers one atom. On
+caffeine/bitter the std map is reddest on the methyl carbons, including atom 0, which is also
+the mean map's top atom (mean 2.8 ± 2.2): the "most important atom" is the least agreed-on one.
+Seeing that per atom makes the seed-averaging caveat concrete in a write-up.
+**Rejected:** a new colour map or a separate drawing function for the std (one drawing path is
+simpler to explain; white→red reads correctly as "how much disagreement"); a coefficient of
+variation map (std / |mean|) (blows up on atoms with a mean near zero); drawing it by default
+(doubles the output files for a diagnostic most runs don't need).

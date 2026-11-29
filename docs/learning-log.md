@@ -321,3 +321,7 @@ TODO:
 ### `pyproject.toml` declares `[project.scripts] tantalus = "tantalus.cli:main"`. What does uv/pip generate from that line when the package is installed, why does `main` return an int rather than calling `sys.exit` itself, and why are the exit codes for "bad input" and "missing checkpoints" different?
 
 TODO:
+
+### `explain_molecule.py --with-std` draws the per-atom seed std next to the mean heatmap. If an atom is strongly red in the mean map and also strongly red in the std map, what does that tell you about the attribution? Why might a plain std map still mislead when you compare two atoms whose mean scores differ a lot in size?
+
+TODO:
