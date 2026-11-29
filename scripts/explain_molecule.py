@@ -1,12 +1,15 @@
-"""Draw an integrated-gradients heatmap for one molecule and one label.
+"""Draw a seed-averaged integrated-gradients heatmap for one molecule and one label.
 
 Usage:
     uv run python scripts/explain_molecule.py "<SMILES>" bitter
-    uv run python scripts/explain_molecule.py "<SMILES>" sweet --model gin --seed 2
+    uv run python scripts/explain_molecule.py "<SMILES>" sweet --model gin --seeds 2
 
-Loads ``data/processed/checkpoints/<model>_seed<k>.pt`` (written by
-``scripts/run_gnn.py``), attributes the label's logit to atoms and writes a PNG
-to ``data/processed/heatmaps/<model>_seed<k>_<label>_<hash>.png`` (gitignored, like all of ``data/``).
+Loads ``data/processed/checkpoints/<model>_seed<k>.pt`` for every requested seed
+(written by ``scripts/run_gnn.py``; default seeds 0-4), attributes the label's
+logit to atoms with each checkpoint, averages the per-atom scores and writes a
+PNG of the mean to ``data/processed/heatmaps/<model>_seeds<ks>_<label>_<hash>.png``
+(gitignored, like all of ``data/``). One seed's attributions can be an accident
+of that run, so a single-seed heatmap needs ``--seeds k`` explicitly.
 """
 
 import argparse
@@ -15,7 +18,7 @@ import hashlib
 import torch
 
 from tantalus.data import LABELS, PROCESSED_DIR
-from tantalus.explain import draw_attributions, explain_smiles
+from tantalus.explain import average_attributions, draw_attributions
 from tantalus.models.gnn import load_checkpoint
 
 
@@ -24,19 +27,27 @@ def main() -> None:
     parser.add_argument("smiles")
     parser.add_argument("label", choices=LABELS)
     parser.add_argument("--model", default="gin")
-    parser.add_argument("--seed", type=int, default=0)
+    parser.add_argument("--seeds", type=int, nargs="+", default=[0, 1, 2, 3, 4])
     parser.add_argument("--steps", type=int, default=128)
     parser.add_argument("--out", help="PNG path (default: data/processed/heatmaps/)")
     args = parser.parse_args()
 
-    ckpt = PROCESSED_DIR / "checkpoints" / f"{args.model}_seed{args.seed}.pt"
-    model, _ = load_checkpoint(ckpt)
-    result = explain_smiles(model, args.smiles, args.label, args.steps)
+    ckpt_dir = PROCESSED_DIR / "checkpoints"
+    paths = [ckpt_dir / f"{args.model}_seed{seed}.pt" for seed in args.seeds]
+    missing = [str(p) for p in paths if not p.exists()]
+    if missing:
+        raise SystemExit(
+            f"missing checkpoints (run scripts/run_gnn.py first): {missing}"
+        )
+    models = [load_checkpoint(p)[0] for p in paths]
+
+    result = average_attributions(models, args.smiles, args.label, args.steps)
     if result is None:
         raise SystemExit(f"could not parse SMILES {args.smiles!r}")
-    attributions, delta = result
+    mean, std, max_delta = result
 
-    png = draw_attributions(args.smiles, attributions)
+    png = draw_attributions(args.smiles, mean)
+    seed_tag = "".join(str(s) for s in args.seeds)
     if args.out:
         out = args.out
     else:
@@ -44,15 +55,20 @@ def main() -> None:
         out_dir.mkdir(parents=True, exist_ok=True)
         # SMILES contain '/', '\\', '#', so name the file by a short hash instead.
         tag = hashlib.md5(args.smiles.encode()).hexdigest()[:8]
-        out = out_dir / f"{args.model}_seed{args.seed}_{args.label}_{tag}.png"
+        out = out_dir / f"{args.model}_seeds{seed_tag}_{args.label}_{tag}.png"
     with open(out, "wb") as f:
         f.write(png)
 
-    total = attributions.sum().item()
     print(
-        f"sum of atom scores ({args.label} logit): {total:+.3f}, completeness gap {delta:+.4f}"
+        f"{len(models)} seed(s); mean sum of atom scores ({args.label} logit): "
+        f"{mean.sum().item():+.3f}, largest completeness gap {max_delta:.4f}"
     )
-    print(f"top atom: {int(torch.argmax(attributions))}; wrote {out}")
+    top = int(torch.argmax(mean))
+    print(
+        f"top atom: {top} (mean {mean[top].item():+.3f} +/- {std[top].item():.3f} "
+        f"across seeds); largest per-atom seed std {std.max().item():.3f}"
+    )
+    print(f"wrote {out}")
 
 
 if __name__ == "__main__":

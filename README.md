@@ -61,6 +61,7 @@ flowchart LR
     C --> AD[domain.py<br/>nearest-neighbour Tanimoto] --> J
     J --> API[FastAPI POST /predict]
     J --> UI[Gradio page]
+    J --> CLI[tantalus CLI]
 ```
 
 Every model reads the same saved splits and writes predictions in the same format, so the
@@ -109,7 +110,7 @@ uv run python scripts/run_gnn.py gin     # ~6 min on CPU, -> data/processed/pred
 uv run python scripts/run_gnn.py gine    # ~6 min on CPU, -> data/processed/predictions/gine.csv (bond features)
 uv run python scripts/run_gnn.py gin --split random  # ~6 min, -> gin_random.csv (salty/sour comparison)
 uv run python scripts/check_predictions.py  # integrity check of every predictions/*.csv (no scores)
-uv run python scripts/explain_molecule.py "CN1C=NC2=C1C(=O)N(C(=O)N2C)C" bitter  # heatmap PNG (needs gin checkpoints)
+uv run python scripts/explain_molecule.py "CN1C=NC2=C1C(=O)N(C(=O)N2C)C" bitter  # 5-seed mean heatmap PNG (needs gin checkpoints)
 uv run python -m tantalus.demo           # Gradio demo on http://127.0.0.1:7860 (needs gin checkpoints)
 uv run tantalus "CN1C=NC2=C1C(=O)N(C(=O)N2C)C" --heatmap caffeine.png  # terminal prediction (needs gin checkpoints)
 uv run jupyter lab                       # notebooks/00_explore.ipynb
@@ -135,7 +136,7 @@ src/tantalus/featurize.py  SMILES -> canonical SMILES, PyG graphs, Morgan finger
 src/tantalus/data.py       loaders (incl. shared load_split_table), scaffold/random splits, class-balance and data-quality reports
 src/tantalus/models/       baselines (baselines.py: Morgan -> RF / XGBoost) and GNNs (gnn.py: GCN, GIN, GINE, load_checkpoint)
 src/tantalus/train.py      GNN training loop: class-weighted BCE, early stopping on val loss
-scripts/explain_molecule.py Phase 4: one molecule + label -> attribution heatmap PNG from a saved checkpoint
+scripts/explain_molecule.py Phase 4: one molecule + label -> seed-averaged attribution heatmap PNG from saved checkpoints
 scripts/sanity_check_attributions.py Phase 4: known-compound panel vs. SMARTS pharmacophores, averaged over seeds
 src/tantalus/explain.py    Phase 4: integrated-gradients atom attributions (per label logit), seed averaging, heatmap drawing
 src/tantalus/predict.py    Phase 5: seed ensemble (5 GIN checkpoints) -> mean/std probabilities + averaged heatmap + domain check

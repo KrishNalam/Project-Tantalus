@@ -778,3 +778,21 @@ salty/sour, applicability domain).
 dependency for three flags, when `argparse` is in the standard library); skipping the attribution
 when `--heatmap` is not given (it would need a second code path in `Ensemble.predict` to save
 ~0.1 s per call).
+
+### 2026-11-28 — `explain_molecule.py` averages over all five seeds by default
+
+**Decision:** `scripts/explain_molecule.py` now takes `--seeds` (default `0 1 2 3 4`) instead of
+`--seed` (default 0). It loads every requested checkpoint, runs `explain.average_attributions`,
+draws the per-atom **mean**, and prints the largest completeness gap across seeds plus the
+seed std of the top atom and the largest per-atom std. Output files are named
+`<model>_seeds<ks>_<label>_<hash>.png`. A single-seed heatmap is still possible with
+`--seeds k` (its std is 0). Missing checkpoints are listed and the script exits cleanly.
+**Why:** the known-issues list says single-seed heatmaps should not be published (per-atom std up
+to 16.8 on denatonium), and the demo, API, CLI and sanity check already average over seeds. The
+research script was the only path that defaulted to one seed. On caffeine/bitter the difference
+is visible: seed 0 alone puts its top atom on atom 9, while the 5-seed mean puts it on atom 0
+with a seed std (2.2) almost as large as the mean (2.8).
+**Rejected:** keeping `--seed` and adding a separate `--average` flag (keeps the risky default);
+reusing `predict.Ensemble` (hard-wired to the probability + domain path; this script is for any
+saved model, e.g. `gin_mean_min20` or `gine`); drawing the std as a second heatmap (useful, but
+more than one step: noted as a possible follow-up).
